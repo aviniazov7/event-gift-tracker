@@ -48,3 +48,11 @@ def test_invalid_relation_returns_422(client):
         "/persons", json={"full_name": "X", "relation": "enemy"}
     )
     assert resp.status_code == 422
+
+
+def test_notes_length_is_capped(client):
+    resp = client.post(
+        "/persons",
+        json={"full_name": "X", "relation": "friend", "notes": "א" * 2001},
+    )
+    assert resp.status_code == 422

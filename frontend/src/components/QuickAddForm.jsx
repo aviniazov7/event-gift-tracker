@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { directionOptions, eventTypeOptions } from "../utils/labels.js";
+import { todayLocalISO } from "../utils/dates.js";
 import { Field } from "./FormField.jsx";
 import Select from "./Select.jsx";
 import DatePicker from "./DatePicker.jsx";
@@ -9,7 +10,7 @@ import Toggle from "./Toggle.jsx";
 import Spinner from "./Spinner.jsx";
 import NumberStepper from "./NumberStepper.jsx";
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = todayLocalISO;
 
 const emptyState = () => ({
   event: null, // { id, name } — id null for a new event
@@ -61,7 +62,7 @@ export default function QuickAddForm({ events, persons, onSubmit }) {
         event,
         person,
         direction: form.direction,
-        amount: Number(form.amount),
+        amount: form.amount,
         date: form.date,
       });
       setForm(emptyState());

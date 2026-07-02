@@ -10,7 +10,7 @@ class PersonBase(BaseModel):
 
     full_name: str = Field(min_length=1, max_length=255)
     relation: Relation
-    notes: str | None = None
+    notes: str | None = Field(default=None, max_length=2000)
 
 
 class PersonCreate(PersonBase):
@@ -26,7 +26,7 @@ class PersonUpdate(BaseModel):
 
     full_name: str | None = Field(default=None, min_length=1, max_length=255)
     relation: Relation | None = None
-    notes: str | None = None
+    notes: str | None = Field(default=None, max_length=2000)
 
 
 class PersonRead(PersonBase):

@@ -19,7 +19,7 @@ class TransactionBase(BaseModel):
     amount: Decimal = Field(gt=0, max_digits=10, decimal_places=2)
     direction: Direction
     date: dt.date
-    notes: str | None = None
+    notes: str | None = Field(default=None, max_length=2000)
 
 
 class TransactionCreate(TransactionBase):
@@ -34,7 +34,7 @@ class TransactionUpdate(BaseModel):
     amount: Decimal | None = Field(default=None, gt=0, max_digits=10, decimal_places=2)
     direction: Direction | None = None
     date: dt.date | None = None
-    notes: str | None = None
+    notes: str | None = Field(default=None, max_length=2000)
 
 
 class TransactionRead(TransactionBase):
@@ -56,6 +56,7 @@ class TransactionFilter(BaseModel):
     # Inclusive range on the transaction date.
     date_from: dt.date | None = None
     date_to: dt.date | None = None
-    # Inclusive range on the amount.
-    min_amount: Decimal | None = Field(default=None, gt=0)
-    max_amount: Decimal | None = Field(default=None, gt=0)
+    # Inclusive range on the amount. Zero is allowed (it's simply a no-op
+    # lower bound) so a UI sending min_amount=0 doesn't get a 422.
+    min_amount: Decimal | None = Field(default=None, ge=0)
+    max_amount: Decimal | None = Field(default=None, ge=0)

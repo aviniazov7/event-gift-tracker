@@ -39,12 +39,17 @@ class PersonRepository:
 
     def get_by_name(self, full_name: str, owner_id: int) -> Person | None:
         """Find one of the owner's people by name, case-insensitively and
-        trimmed, so quick-add reuses an existing person instead of duplicating."""
+        trimmed, so quick-add reuses an existing person instead of duplicating.
+        Duplicate names are possible (no unique constraint), so order by id to
+        deterministically reuse the OLDEST match instead of an arbitrary row."""
         return self.db.scalar(
-            select(Person).where(
+            select(Person)
+            .where(
                 Person.owner_id == owner_id,
                 func.lower(Person.full_name) == full_name.strip().lower(),
             )
+            .order_by(Person.id)
+            .limit(1)
         )
 
     def list(self, owner_id: int) -> list[Person]:

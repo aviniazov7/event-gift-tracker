@@ -18,6 +18,13 @@ class AuthService:
 
     def login_with_google(self, credential: str) -> TokenResponse:
         claims = self._verify_google_token(credential)
+        # Google marks hosted/legacy accounts whose address isn't proven; an
+        # unverified email must not become an account identity here.
+        if not claims.get("email_verified", False):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Google account email is not verified",
+            )
         user = self._find_or_create_user(claims)
         return TokenResponse(
             access_token=create_access_token(user.id),

@@ -29,7 +29,7 @@ export default function QuickAddGift({
     setError(null);
     setSubmitting(true);
     try {
-      await onAdd({ person, amount: Number(amount) });
+      await onAdd({ person, amount });
       // Reset only person + amount; keep the (sticky) direction for the next.
       setPerson(null);
       setAmount("");

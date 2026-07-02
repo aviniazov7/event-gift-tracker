@@ -57,7 +57,7 @@ async function fetchWithTimeout(url, options, timeoutMs) {
 }
 
 // Statuses Render returns while a sleeping service is waking — worth retrying.
-const COLD_START_STATUSES = new Set([429, 500, 502, 503, 504]);
+const COLD_START_STATUSES = new Set([429, 502, 503, 504]);
 
 // Retry a request through a cold start: on network errors, timeouts, or wakeup
 // statuses, back off and try again until `totalMs` elapses, then give up (so it
@@ -221,7 +221,8 @@ export async function downloadTransactionsCsv(direction) {
   const query = new URLSearchParams();
   if (direction && direction !== "all") query.append("direction", direction);
   const qs = query.toString();
-  const res = await fetch(
+  // fetchResilient so an export click also survives a free-tier cold start.
+  const res = await fetchResilient(
     `${API_BASE}/export/transactions.csv${qs ? `?${qs}` : ""}`,
     { headers: authToken ? { Authorization: `Bearer ${authToken}` } : {} },
   );
