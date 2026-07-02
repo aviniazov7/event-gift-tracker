@@ -26,6 +26,16 @@ EVENT_TYPE_HE = {
 
 HEADERS = ["תאריך", "אדם", "אירוע", "סוג", "כיוון", "סכום"]
 
+# Characters that make Excel/Sheets execute a cell as a formula. User-typed
+# text (person/event names) must never run code when the export is opened, so
+# cells starting with one of these get a neutralizing apostrophe.
+_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
+
+
+def sanitize_cell(value: str) -> str:
+    """Neutralize CSV/formula injection in a user-supplied cell value."""
+    return f"'{value}" if value.startswith(_FORMULA_PREFIXES) else value
+
 
 def get_service(db: Session = Depends(get_db)) -> TransactionService:
     return TransactionService(db)
@@ -60,8 +70,8 @@ def export_transactions_csv(
             writer.writerow(
                 [
                     date.strftime("%d/%m/%Y"),
-                    person_name,
-                    event_title,
+                    sanitize_cell(person_name),
+                    sanitize_cell(event_title),
                     EVENT_TYPE_HE.get(event_type, str(event_type)),
                     DIRECTION_HE.get(tx_direction, str(tx_direction)),
                     f"{amount}",

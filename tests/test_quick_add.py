@@ -176,3 +176,25 @@ def test_quick_add_requires_auth(client):
         },
     )
     assert resp.status_code == 401
+
+
+def test_quick_add_duplicate_names_reuse_the_oldest(client):
+    # Two distinct people can share a name via the plain CRUD; quick-add must
+    # then reuse the OLDEST one deterministically, not an arbitrary row.
+    first = client.post(
+        "/persons", json={"full_name": "דוד כהן", "relation": "friend"}
+    ).json()
+    client.post("/persons", json={"full_name": "דוד כהן", "relation": "work"})
+
+    resp = client.post(
+        "/quick-add",
+        json={
+            "event": {"name": "חתונה", "type": "wedding"},
+            "person": {"name": "דוד כהן"},
+            "direction": "given",
+            "amount": "100.00",
+            "date": "2026-01-01",
+        },
+    )
+    assert resp.status_code == 201
+    assert resp.json()["person"]["id"] == first["id"]

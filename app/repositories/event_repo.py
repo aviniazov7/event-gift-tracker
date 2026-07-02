@@ -44,12 +44,17 @@ class EventRepository:
         """Find one of the owner's events by name (case-insensitive, trimmed)
         AND date. An event is identified by (owner_id, name, date), so the same
         name on a different date is a different event."""
+        # Duplicates are possible (no unique constraint), so order by id to
+        # deterministically reuse the OLDEST match instead of an arbitrary row.
         return self.db.scalar(
-            select(Event).where(
+            select(Event)
+            .where(
                 Event.owner_id == owner_id,
                 func.lower(Event.title) == title.strip().lower(),
                 Event.event_date == event_date,
             )
+            .order_by(Event.id)
+            .limit(1)
         )
 
     def list(self, owner_id: int) -> list[Event]:

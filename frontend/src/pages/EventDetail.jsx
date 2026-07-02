@@ -16,9 +16,9 @@ import EmptyState from "../components/EmptyState.jsx";
 import Skeleton from "../components/Skeleton.jsx";
 import { eventTypeLabels } from "../utils/labels.js";
 import { formatMoney } from "../utils/money.js";
-import { formatDate } from "../utils/dates.js";
+import { formatDate, todayLocalISO } from "../utils/dates.js";
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = todayLocalISO;
 
 function GiftRow({ gift, personName, index, onOpenPerson, onDelete }) {
   const given = gift.direction === "given";

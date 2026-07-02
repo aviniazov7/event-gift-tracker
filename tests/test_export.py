@@ -56,3 +56,14 @@ def test_export_csv_requires_auth(client):
 
     app.dependency_overrides.pop(get_current_user, None)
     assert client.get("/export/transactions.csv").status_code == 401
+
+
+def test_export_csv_neutralizes_formula_injection(client):
+    # Names starting with =, +, -, @ must not open as formulas in Excel.
+    _quick_add(client, "=HYPERLINK(evil)", "@cmd", "given", "100.00")
+
+    body = client.get("/export/transactions.csv").content.decode("utf-8-sig")
+    assert "'=HYPERLINK(evil)" in body
+    assert "'@cmd" in body
+    # The apostrophe-escaped value must be the one in the cell, never the raw one.
+    assert ",=HYPERLINK" not in body

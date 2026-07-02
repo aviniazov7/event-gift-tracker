@@ -78,4 +78,15 @@ def test_filters_combine_with_and(client, seeded):
 
 def test_invalid_filter_value_returns_422(client, seeded):
     assert client.get("/transactions?direction=sideways").status_code == 422
-    assert client.get("/transactions?min_amount=0").status_code == 422
+    assert client.get("/transactions?min_amount=-1").status_code == 422
+
+
+def test_zero_amount_bound_is_a_noop_filter(client, seeded):
+    # min_amount=0 is a harmless lower bound (amounts are always > 0), so it
+    # must return everything instead of a 422.
+    assert _amounts(client.get("/transactions?min_amount=0")) == [
+        Decimal("50"),
+        Decimal("200"),
+        Decimal("500"),
+        Decimal("1000"),
+    ]

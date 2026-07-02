@@ -33,8 +33,8 @@ def list_transactions(
     event_id: int | None = Query(default=None),
     date_from: dt.date | None = Query(default=None),
     date_to: dt.date | None = Query(default=None),
-    min_amount: Decimal | None = Query(default=None, gt=0),
-    max_amount: Decimal | None = Query(default=None, gt=0),
+    min_amount: Decimal | None = Query(default=None, ge=0),
+    max_amount: Decimal | None = Query(default=None, ge=0),
 ) -> list[TransactionRead]:
     # Parsing query params into the filter DTO is all the router does; the
     # actual (owner-scoped) query is built in the repository.
