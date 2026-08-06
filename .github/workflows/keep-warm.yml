@@ -1,32 +1,45 @@
 name: keep-warm
 
-# Pings the Render free-tier backend so it doesn't sleep (and cold-start ~50s)
-# during active hours. Render free services spin down after ~15 min idle, so we
-# ping a little more often than that.
+# Keeps the Render free-tier backend awake (cold start ~50s) during active
+# hours. Render free services spin down after ~15 min idle.
 #
-# GitHub cron is UTC and has no timezone support. Israel is UTC+2 (winter, IST)
-# or UTC+3 (summer, IDT). UTC 03:00–21:00 covers ~06:00–23:00 Israel across both
+# GitHub fires scheduled workflows best-effort and heavily throttles frequent
+# crons (observed: a "*/14" cron actually fired only every ~2 hours). So
+# instead of one ping per run, each run pings every 4 min for ~26 min, and the
+# schedule requests a run every 30 min at off-peak minutes (runs at :00 are
+# the most delayed/skipped).
+#
+# GitHub cron is UTC and has no timezone support. Israel is UTC+2 (winter) or
+# UTC+3 (summer). 03:00-21:59 UTC covers ~06:00-23:00 Israel across both
 # offsets. Outside those hours the backend is left to sleep (free).
 on:
   schedule:
-    - cron: "*/14 3-21 * * *" # ~every 14 minutes, 03:00–21:59 UTC
+    - cron: "7,37 3-21 * * *"
   workflow_dispatch: {} # allow manual runs
 
-# Never pile up if a run is slow (a cold start can take ~a minute).
-concurrency:
-  group: keep-warm
-  cancel-in-progress: false
+# No concurrency group on purpose: cancelling a queued/running duplicate marks
+# the run "cancelled", which GitHub emails out as a failure. A rare overlap of
+# two ping loops is harmless; noisy red runs are not.
 
 jobs:
   ping:
     runs-on: ubuntu-latest
+    # Safety net well above the loop's ~26 min: a hang can't occupy a runner
+    # for long, and normal runs never reach it (reaching it reads as failure).
+    timeout-minutes: 29
     steps:
-      - name: Ping /health
+      - name: Ping /health every 4 min for ~26 min
         env:
           URL: https://giftledger-api.onrender.com/health
         run: |
-          echo "Pinging $URL"
-          # -f: treat HTTP >= 400 as failure; the || keeps a transient miss (e.g.
-          # mid-deploy) from failing the job and spamming notifications.
-          code=$(curl -fsS -o /dev/null -w "%{http_code}" --max-time 90 "$URL" || echo "000")
-          echo "HTTP $code"
+          # -f: HTTP >= 400 counts as a miss; `|| echo 000` keeps a transient
+          # miss (e.g. mid-deploy) from failing the job and spamming failure
+          # notifications. The loop always exits 0 for the same reason.
+          deadline=$((SECONDS + 26 * 60))
+          while :; do
+            code=$(curl -fsS -o /dev/null -w "%{http_code}" --max-time 90 "$URL" || echo "000")
+            echo "$(date -u +%H:%M:%SZ) HTTP $code"
+            left=$((deadline - SECONDS))
+            [ "$left" -le 0 ] && break
+            sleep $(( left < 240 ? left : 240 ))
+          done
